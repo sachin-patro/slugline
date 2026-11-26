@@ -19,7 +19,7 @@ final class ScreenplayTextView: NSTextView {
         didSet { if ghost != oldValue { needsDisplay = true } }
     }
 
-    private var chipRects: [(UUID, NSRect)] = []
+    private(set) var chipRects: [(UUID, NSRect)] = []
     private var elementLabelRect: NSRect = .zero
 
     static let marginForLabels: CGFloat = 132
@@ -157,8 +157,30 @@ final class ScreenplayTextView: NSTextView {
 
     // MARK: Drawing
 
-    override func draw(_ dirtyRect: NSRect) {
-        super.draw(dirtyRect)
+    /// Margin adornments (chips, element label, page breaks, ghost text) are drawn in a
+    /// transparent overlay above the text: NSTextView clips its own drawing to the text.
+    private lazy var overlay: AdornmentOverlay = {
+        let view = AdornmentOverlay(frame: bounds)
+        view.autoresizingMask = [.width, .height]
+        view.textView = self
+        addSubview(view)
+        return view
+    }()
+
+    override var needsDisplay: Bool {
+        get { super.needsDisplay }
+        set {
+            super.needsDisplay = newValue
+            if newValue { overlay.needsDisplay = true }
+        }
+    }
+
+    override func viewDidMoveToWindow() {
+        super.viewDidMoveToWindow()
+        _ = overlay
+    }
+
+    fileprivate func drawAdornments(in dirtyRect: NSRect) {
         guard let editor else { return }
         drawPageBreaks(editor: editor, dirtyRect: dirtyRect)
         drawAlternatives(editor: editor, dirtyRect: dirtyRect)
@@ -308,5 +330,17 @@ extension ElementType {
         case .boneyard: "Omitted"
         default: displayName
         }
+    }
+}
+
+/// Transparent, click-through layer for the text view's margin drawing.
+final class AdornmentOverlay: NSView {
+    weak var textView: ScreenplayTextView?
+
+    override var isFlipped: Bool { true }
+    override func hitTest(_ point: NSPoint) -> NSView? { nil }
+
+    override func draw(_ dirtyRect: NSRect) {
+        textView?.drawAdornments(in: dirtyRect)
     }
 }

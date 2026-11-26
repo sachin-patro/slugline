@@ -21,15 +21,15 @@ struct SluglineApp: App {
 
 /// Lets "Help → Screenwriting Basics" (and first launch) open a new untitled document
 /// pre-filled with the tutorial.
-@MainActor
 enum NewDocumentSeed {
-    private static var pending: String?
+    nonisolated(unsafe) private static var pending: String?
 
-    static func take() -> String {
+    nonisolated static func take() -> String {
         defer { pending = nil }
         return pending ?? ""
     }
 
+    @MainActor
     static func openNew(with body: String) {
         pending = body
         NSDocumentController.shared.newDocument(nil)
@@ -45,6 +45,12 @@ enum NewDocumentSeed {
 final class AppDelegate: NSObject, NSApplicationDelegate {
     func applicationDidFinishLaunching(_ notification: Notification) {
         Typography.registerFonts()
+        #if DEBUG
+        if SelfTest.outDir != nil {
+            SelfTest.runIfRequested()
+            return
+        }
+        #endif
         let key = "hasLaunchedBefore"
         if !UserDefaults.standard.bool(forKey: key) {
             UserDefaults.standard.set(true, forKey: key)

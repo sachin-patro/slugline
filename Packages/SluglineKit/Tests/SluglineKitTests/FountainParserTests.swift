@@ -65,7 +65,8 @@ struct FountainParserTests {
     @Test func capsLineBeingTypedIsCharacter() {
         // The writer just typed "BOB" and pressed Return: caret is on the empty line below.
         #expect(types("Action.\n\nBOB\n", cursorLine: 3) == [.action, .empty, .character, .dialogue])
-        #expect(types("Action.\n\nBOB", cursorLine: 2) == [.action, .empty, .character])
+        // While typing the caps line itself it stays action (no flicker; Return decides).
+        #expect(types("Action.\n\nBOB", cursorLine: 2) == [.action, .empty, .action])
     }
 
     @Test func characterExtensionsAndDual() {
@@ -75,6 +76,11 @@ struct FountainParserTests {
         #expect(parsed.lines[3].isDualDialogue)
         #expect(parsed.lines[3].displayText == "ALICE")
         #expect(parsed.characters == ["BOB", "ALICE"])
+    }
+
+    @Test func characterIntroductionInActionIsNotACue() {
+        #expect(types("MAYA (30s) enters the kitchen.\nShe stops.") == [.action, .action])
+        #expect(types("MAYA (V.O.)\nHello.") == [.character, .dialogue])
     }
 
     @Test func twoSpaceLineContinuesDialogue() {

@@ -164,6 +164,18 @@ final class AssistController {
         return suggestion
     }
 
+    #if DEBUG
+    func debugPreview(suggestions: [String], sparks: [String]) {
+        target = .replace(NSRange(location: 0, length: 3), "sad")
+        element = .dialogue
+        speaker = "MAYA"
+        engineName = "On-device"
+        self.suggestions = suggestions
+        self.sparks = sparks
+        phase = .ready
+    }
+    #endif
+
     // MARK: Running
 
     func ask() {

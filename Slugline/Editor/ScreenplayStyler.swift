@@ -92,7 +92,7 @@ enum ScreenplayStyler {
         let length = storage.length
         for i in indices where i >= 0 && i < parsed.lines.count {
             let line = parsed.lines[i]
-            let type = (line.range.length == 0 ? overrides[i] : nil) ?? line.type
+            let type = overrides[i] ?? line.type
             // Include the trailing newline so the paragraph style covers the whole paragraph.
             var full = line.range
             if full.location + full.length < length { full.length += 1 }

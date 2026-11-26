@@ -93,7 +93,7 @@ struct SceneDrag: Codable, Transferable {
     }
 }
 
-private struct SceneCard: View {
+struct SceneCard: View {
     let scene: ScriptScene
     let page: Int?
     let isDropTarget: Bool

@@ -62,6 +62,8 @@ final class EditorController: NSObject, ScriptContentSource {
     // MARK: Edit bookkeeping
 
     @ObservationIgnored private var pendingAlternative: (range: NSRange, replacementLength: Int, id: UUID?)?
+    /// Set when inserting attributed text whose alternative attributes are already right.
+    @ObservationIgnored private var preserveAlternativeAttributes = false
     @ObservationIgnored private var editInProgress = false
     @ObservationIgnored private var accumulatedEdit: NSRange?
     @ObservationIgnored private var ghostSuppressed = false
@@ -224,8 +226,8 @@ final class EditorController: NSObject, ScriptContentSource {
             }
         }
 
-        // Overrides only live on the caret's own empty line.
-        let staleOverrides = overrides.keys.filter { $0 != line || $0 >= new.lines.count || new.lines[$0].range.length > 0 }
+        // Overrides only live on the caret's own line.
+        let staleOverrides = overrides.keys.filter { $0 != line || $0 >= new.lines.count }
         for key in staleOverrides {
             overrides[key] = nil
             if key < new.lines.count { toStyle.insert(key) }
@@ -266,7 +268,7 @@ final class EditorController: NSObject, ScriptContentSource {
         let edited = accumulatedEdit
         accumulatedEdit = nil
         let isUndoRedo = undoManager?.isUndoing == true || undoManager?.isRedoing == true
-        if let p = pendingAlternative, !isUndoRedo {
+        if let p = pendingAlternative, !isUndoRedo, !preserveAlternativeAttributes {
             let inserted = NSRange(location: p.range.location, length: p.replacementLength)
             if inserted.length > 0, inserted.location + inserted.length <= storage.length {
                 storage.beginEditing()
@@ -279,6 +281,7 @@ final class EditorController: NSObject, ScriptContentSource {
             }
         }
         pendingAlternative = nil
+        preserveAlternativeAttributes = false
         editInProgress = false
         ghostSuppressed = false
 
@@ -321,7 +324,7 @@ final class EditorController: NSObject, ScriptContentSource {
         caretLine = line
         if parsed.lines.indices.contains(line) {
             let l = parsed.lines[line]
-            caretElement = (l.range.length == 0 ? overrides[line] : nil) ?? l.type
+            caretElement = overrides[line] ?? l.type
         } else {
             caretElement = .action
         }
@@ -452,6 +455,7 @@ final class EditorController: NSObject, ScriptContentSource {
 
     func replace(_ range: NSRange, withAttributed string: NSAttributedString, select: NSRange? = nil) {
         guard textView.shouldChangeText(in: range, replacementString: string.string) else { return }
+        preserveAlternativeAttributes = true
         storage.beginEditing()
         storage.replaceCharacters(in: range, with: string)
         storage.endEditing()

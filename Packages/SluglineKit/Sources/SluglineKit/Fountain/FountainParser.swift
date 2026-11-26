@@ -302,7 +302,8 @@ public enum FountainParser {
             }
             if prevBreak, isCharacterCue(t) {
                 let nextHasText = idx + 1 < n && !trimmed[idx + 1].isEmpty
-                let typingIt = cursorLine == idx || (cursorLine == idx + 1 && idx + 1 < n && trimmed[idx + 1].isEmpty)
+                // The caret waiting on the empty line under a cue: dialogue is coming.
+                let typingIt = cursorLine == idx + 1 && idx + 1 < n && trimmed[idx + 1].isEmpty
                 if nextHasText || typingIt {
                     lines[idx].type = .character
                     lines[idx].leadingMarkerLength = leadingWS
@@ -341,6 +342,13 @@ public enum FountainParser {
 
     /// An all-caps line (ignoring a trailing `(V.O.)`-style extension) that could be a cue.
     public static func isCharacterCue(_ trimmed: String) -> Bool {
+        // Nothing may follow an extension: "MAYA (30s) enters." is action.
+        var body = trimmed
+        if body.hasSuffix("^") { body.removeLast() }
+        body = body.trimmingCharacters(in: .whitespaces)
+        if let open = body.firstIndex(of: "(") {
+            guard body.hasSuffix(")"), body[open...].filter({ $0 == ")" }).count == 1 else { return false }
+        }
         let name = characterName(from: trimmed)
         guard !name.isEmpty, name.count <= 50, name.contains(where: \.isLetter) else { return false }
         guard !name.hasSuffix(":") else { return false }

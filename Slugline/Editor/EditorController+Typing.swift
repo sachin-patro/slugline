@@ -47,7 +47,7 @@ extension EditorController {
         }
 
         // Cues, headings and transitions are always capitals.
-        if [.sceneHeading, .character, .transition].contains(caretElement), !trimmed.hasPrefix("@") {
+        if [.sceneHeading, .character, .transition].contains(caretElement), !trimmed.hasPrefix("@"), !trimmed.hasPrefix("!") {
             let upper = typed.uppercased()
             if upper != typed {
                 textView.superInsertText(upper, replacementRange: sel)
@@ -95,11 +95,14 @@ extension EditorController {
                 insert = trimmed.isEmpty ? "\n" : "\n\n"
             case .empty, .titlePage:
                 insert = "\n"
+            case .action where startsBlock(caretLine) && FountainParser.isCharacterCue(trimmed)
+                && !FountainParser.isSceneHeading(trimmed) && !FountainParser.isTransition(trimmed):
+                // A name in capitals on its own line + Return: that's a cue. Dialogue next.
+                insert = "\n"
             default:
                 insert = "\n\n"
             }
         }
-        // Remove trailing spaces from the line we're leaving.
         textView.breakUndoCoalescing()
         textView.superInsertText(insert, replacementRange: sel)
     }

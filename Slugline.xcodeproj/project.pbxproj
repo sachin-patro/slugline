@@ -34,6 +34,7 @@
 		D573B8E93FDBCCB7D8B5FD37 /* EditorController.swift in Sources */ = {isa = PBXBuildFile; fileRef = A146F76ECDA48590B035DFA8 /* EditorController.swift */; };
 		DCE3084EA414A3D5C0DC10CD /* Typography.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9651D0C9692B355946358A7F /* Typography.swift */; };
 		DE2E61439A05C7A0FD089402 /* ElementGuide.swift in Sources */ = {isa = PBXBuildFile; fileRef = D4DC6D230764A2305647CD77 /* ElementGuide.swift */; };
+		E59A25493B6F2482FC536656 /* SelfTest.swift in Sources */ = {isa = PBXBuildFile; fileRef = A12873CB80EAB1991E7F8EE4 /* SelfTest.swift */; };
 		E790D65B37A3E3151589BDD1 /* CourierPrime-BoldItalic.ttf in Resources */ = {isa = PBXBuildFile; fileRef = E99976B3D4FF9CEC8F17E5C5 /* CourierPrime-BoldItalic.ttf */; };
 /* End PBXBuildFile section */
 
@@ -54,6 +55,7 @@
 		8EE73CBD39FE71F8B378C7AC /* SettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsView.swift; sourceTree = "<group>"; };
 		94B1E7BE0454EA654F2CC189 /* OutlineView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OutlineView.swift; sourceTree = "<group>"; };
 		9651D0C9692B355946358A7F /* Typography.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Typography.swift; sourceTree = "<group>"; };
+		A12873CB80EAB1991E7F8EE4 /* SelfTest.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SelfTest.swift; sourceTree = "<group>"; };
 		A146F76ECDA48590B035DFA8 /* EditorController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EditorController.swift; sourceTree = "<group>"; };
 		A5F3669F1F727CBE2D5BD996 /* NotesInspector.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NotesInspector.swift; sourceTree = "<group>"; };
 		BA9B7BDA6DBDE1DB10B19C7C /* EditorController+Typing.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "EditorController+Typing.swift"; sourceTree = "<group>"; };
@@ -115,6 +117,7 @@
 			isa = PBXGroup;
 			children = (
 				2BD0ACC46FF0ACD3F3FAE4A6 /* ScriptWindow.swift */,
+				A12873CB80EAB1991E7F8EE4 /* SelfTest.swift */,
 				308F4C1804FCB150D87D9C77 /* SluglineApp.swift */,
 			);
 			path = App;
@@ -319,6 +322,7 @@
 				8B1F02C5F7EB0C4849D2FB0B /* ScreenplayStyler.swift in Sources */,
 				C663E6724939CC482D8B5974 /* ScreenplayTextView.swift in Sources */,
 				66CAD7D696DB49819EF53BB5 /* ScriptWindow.swift in Sources */,
+				E59A25493B6F2482FC536656 /* SelfTest.swift in Sources */,
 				4D553D28C7A1498CFD8BB0E4 /* SettingsView.swift in Sources */,
 				3AB248781CFF010C8EAC64DE /* SluglineApp.swift in Sources */,
 				DCE3084EA414A3D5C0DC10CD /* Typography.swift in Sources */,
