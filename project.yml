@@ -1,0 +1,95 @@
+# XcodeGen spec — run `xcodegen` to regenerate Slugline.xcodeproj after adding files.
+name: Slugline
+options:
+  bundleIdPrefix: app.slugline
+  deploymentTarget:
+    macOS: "26.0"
+  createIntermediateGroups: true
+  developmentLanguage: en
+
+packages:
+  SluglineKit:
+    path: Packages/SluglineKit
+
+settings:
+  base:
+    SWIFT_VERSION: "6.0"
+    MACOSX_DEPLOYMENT_TARGET: "26.0"
+    MARKETING_VERSION: "0.1.0"
+    CURRENT_PROJECT_VERSION: "1"
+
+targets:
+  Slugline:
+    type: application
+    platform: macOS
+    sources:
+      - path: Slugline
+        excludes:
+          - "Info.plist"
+          - "Slugline.entitlements"
+    dependencies:
+      - package: SluglineKit
+    info:
+      path: Slugline/Info.plist
+      properties:
+        CFBundleDisplayName: Slugline
+        CFBundleName: Slugline
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        LSApplicationCategoryType: public.app-category.productivity
+        NSHumanReadableCopyright: "Made for writers."
+        LSMinimumSystemVersion: $(MACOSX_DEPLOYMENT_TARGET)
+        CFBundleDocumentTypes:
+          - CFBundleTypeName: Fountain Screenplay
+            CFBundleTypeRole: Editor
+            LSHandlerRank: Default
+            LSItemContentTypes: [app.slugline.fountain]
+          - CFBundleTypeName: Final Draft Screenplay
+            CFBundleTypeRole: Viewer
+            LSHandlerRank: Alternate
+            LSItemContentTypes: [com.finaldraft.fdx]
+        UTExportedTypeDeclarations:
+          - UTTypeIdentifier: app.slugline.fountain
+            UTTypeDescription: Fountain Screenplay
+            UTTypeConformsTo: [public.plain-text]
+            UTTypeTagSpecification:
+              public.filename-extension: [fountain, spmd]
+        UTImportedTypeDeclarations:
+          - UTTypeIdentifier: com.finaldraft.fdx
+            UTTypeDescription: Final Draft Document
+            UTTypeConformsTo: [public.xml]
+            UTTypeTagSpecification:
+              public.filename-extension: [fdx]
+    entitlements:
+      path: Slugline/Slugline.entitlements
+      properties:
+        com.apple.security.app-sandbox: true
+        com.apple.security.files.user-selected.read-write: true
+        com.apple.security.network.client: true
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: app.slugline.Slugline
+        PRODUCT_NAME: Slugline
+        CODE_SIGN_STYLE: Manual
+        CODE_SIGN_IDENTITY: "-"
+        DEVELOPMENT_TEAM: ""
+        ENABLE_HARDENED_RUNTIME: YES
+        SWIFT_DEFAULT_ACTOR_ISOLATION: MainActor
+        SWIFT_APPROACHABLE_CONCURRENCY: YES
+        SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY: YES
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
+        COMBINE_HIDPI_IMAGES: YES
+        ENABLE_PREVIEWS: YES
+
+schemes:
+  Slugline:
+    build:
+      targets:
+        Slugline: all
+    run:
+      config: Debug
+    test:
+      config: Debug
+    archive:
+      config: Release

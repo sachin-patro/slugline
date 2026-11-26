@@ -41,7 +41,7 @@ public struct TitlePageField: Sendable, Equatable {
 }
 
 /// A scene: a heading plus everything up to the next heading or section.
-public struct Scene: Sendable, Equatable, Identifiable {
+public struct ScriptScene: Sendable, Equatable, Identifiable {
     /// Stable within one parse: the heading's line index.
     public var id: Int { lineIndex }
     public var index: Int
@@ -59,7 +59,7 @@ public struct Scene: Sendable, Equatable, Identifiable {
     public var lineRange: ClosedRange<Int>
 }
 
-public struct Section: Sendable, Equatable, Identifiable {
+public struct ScriptSection: Sendable, Equatable, Identifiable {
     public var id: Int { lineIndex }
     public var lineIndex: Int
     public var title: String
@@ -70,8 +70,8 @@ public struct Section: Sendable, Equatable, Identifiable {
 public struct ParsedScript: Sendable {
     public var lines: [ScriptLine]
     public var titlePage: [TitlePageField]
-    public var scenes: [Scene]
-    public var sections: [Section]
+    public var scenes: [ScriptScene]
+    public var sections: [ScriptSection]
     /// Character names (without extensions), most frequent speaker first.
     public var characters: [String]
     /// Scene locations (e.g. `KITCHEN`), most used first.
@@ -101,7 +101,7 @@ public struct ParsedScript: Sendable {
     }
 
     /// The scene containing a line, if any.
-    public func scene(containingLine line: Int) -> Scene? {
+    public func scene(containingLine line: Int) -> ScriptScene? {
         scenes.last { $0.lineIndex <= line && $0.lineRange.contains(line) }
     }
 
@@ -200,7 +200,7 @@ public enum FountainParser {
                 if inDialogue, line.count >= 2 {
                     lines[idx].type = .dialogue
                 } else if inDialogue, cursorLine == idx,
-                          lines[idx - 1].type == .character || lines[idx - 1].type == .parenthetical {
+                          lines[idx - 1].type.isDialogueBlock {
                     // Caret waiting under a cue: that's where the dialogue goes.
                     lines[idx].type = .dialogue
                 } else {
@@ -320,7 +320,7 @@ public enum FountainParser {
 
     // MARK: - Classification helpers
 
-    static let sceneHeadingPrefixes = ["INT./EXT", "INT/EXT", "EXT./INT", "EXT/INT", "I/E", "E/I", "INT", "EXT", "EST"]
+    public static let sceneHeadingPrefixes = ["INT./EXT", "INT/EXT", "EXT./INT", "EXT/INT", "I/E", "E/I", "INT", "EXT", "EST"]
 
     public static func isSceneHeading(_ trimmed: String) -> Bool {
         let upper = trimmed.uppercased()
@@ -420,8 +420,8 @@ public enum FountainParser {
     static let defaultTimes = ["DAY", "NIGHT", "MORNING", "EVENING", "CONTINUOUS", "LATER", "MOMENTS LATER", "SAME"]
 
     static func assemble(lines: [ScriptLine], titlePage: [TitlePageField], ns: NSString) -> ParsedScript {
-        var scenes: [Scene] = []
-        var sections: [Section] = []
+        var scenes: [ScriptScene] = []
+        var sections: [ScriptSection] = []
         var characterCounts: [String: Int] = [:]
         var characterOrder: [String] = []
         var locationCounts: [String: Int] = [:]
@@ -431,7 +431,7 @@ public enum FountainParser {
         for (i, line) in lines.enumerated() {
             switch line.type {
             case .sceneHeading:
-                scenes.append(Scene(index: scenes.count, lineIndex: i, heading: line.displayText.uppercased(),
+                scenes.append(ScriptScene(index: scenes.count, lineIndex: i, heading: line.displayText.uppercased(),
                                     sceneNumber: line.sceneNumber, range: line.range, synopses: [],
                                     preview: "", characters: [], lineRange: i...i))
                 let (location, time) = splitHeading(line.displayText)
@@ -441,7 +441,7 @@ public enum FountainParser {
                 }
                 if let time, !time.isEmpty, !times.contains(time) { times.append(time) }
             case .section:
-                sections.append(Section(lineIndex: i, title: line.displayText, depth: line.sectionDepth))
+                sections.append(ScriptSection(lineIndex: i, title: line.displayText, depth: line.sectionDepth))
             case .character:
                 let name = characterName(from: line.displayText).uppercased()
                 guard !name.isEmpty else { break }
