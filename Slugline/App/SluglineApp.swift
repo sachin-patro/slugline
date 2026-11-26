@@ -46,6 +46,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     func applicationDidFinishLaunching(_ notification: Notification) {
         Typography.registerFonts()
         #if DEBUG
+        if SelfTest.quitTestRequested {
+            SelfTest.runQuitTest()
+            return
+        }
         if SelfTest.outDir != nil {
             SelfTest.runIfRequested()
             return

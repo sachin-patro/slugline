@@ -27,6 +27,7 @@ extension EditorController {
         let sel = textView.selectedRange()
         guard replacementRange.location == NSNotFound || replacementRange == sel else { return false }
 
+        if typed == "?" { assist.prewarm() }
         // "??" — ask for suggestions at the caret.
         if typed == "?", sel.length == 0, sel.location > 0, ns.character(at: sel.location - 1) == 0x3F {
             let at = sel.location - 1

@@ -42,6 +42,8 @@ final class AssistController {
     @ObservationIgnored private weak var editor: EditorController?
     @ObservationIgnored private var popover: NSPopover?
     @ObservationIgnored private var task: Task<Void, Never>?
+    /// A fresh on-device session, warmed up when the writer types the first "?".
+    @ObservationIgnored private var warmSession: LanguageModelSession?
 
     init(editor: EditorController) {
         self.editor = editor
@@ -58,6 +60,14 @@ final class AssistController {
     var contextLabel: String {
         if let speaker, element.isDialogueBlock { return "\(element.labelText) · \(speaker)" }
         return element.labelText
+    }
+
+    /// Load the on-device model ahead of time so "??" answers quickly.
+    func prewarm() {
+        guard warmSession == nil, SystemLanguageModel.default.isAvailable else { return }
+        let session = LanguageModelSession(instructions: Self.instructions)
+        session.prewarm()
+        warmSession = session
     }
 
     // MARK: Present / dismiss
@@ -190,9 +200,11 @@ final class AssistController {
         sparks = []
         let prompt = buildPrompt(editor: editor)
         let preferClaude = UserDefaults.standard.bool(forKey: Prefs.claudeForSuggestions)
+        let session = warmSession
+        warmSession = nil
         task = Task { [weak self] in
             do {
-                let result = try await Self.generate(prompt: prompt, preferClaude: preferClaude) { name in
+                let result = try await Self.generate(prompt: prompt, preferClaude: preferClaude, session: session) { name in
                     self?.engineName = name
                 }
                 guard !Task.isCancelled, let self else { return }
@@ -288,11 +300,12 @@ final class AssistController {
         var sparks: [String]
     }
 
-    static func generate(prompt: Prompt, preferClaude: Bool, engine: @MainActor (String) -> Void) async throws -> Result {
+    static func generate(prompt: Prompt, preferClaude: Bool, session: LanguageModelSession? = nil,
+                         engine: @MainActor (String) -> Void) async throws -> Result {
         let onDevice = SystemLanguageModel.default.isAvailable
         if onDevice, !(preferClaude && ClaudeClient.stored != nil) {
             engine("On-device")
-            return try await generateOnDevice(prompt)
+            return try await generateOnDevice(prompt, session: session)
         }
         guard let client = ClaudeClient.stored else {
             throw AssistError.noEngine(OnDeviceStatus.current.explanation)
@@ -310,8 +323,8 @@ final class AssistController {
         }
     }
 
-    private static func generateOnDevice(_ prompt: Prompt) async throws -> Result {
-        let session = LanguageModelSession(instructions: instructions)
+    private static func generateOnDevice(_ prompt: Prompt, session warm: LanguageModelSession?) async throws -> Result {
+        let session = warm ?? LanguageModelSession(instructions: instructions)
         let response = try await session.respond(to: prompt.context + "\n\n" + prompt.task, generating: AssistPayload.self)
         return Result(suggestions: response.content.suggestions, sparks: response.content.sparks)
     }

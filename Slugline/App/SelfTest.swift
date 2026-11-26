@@ -18,6 +18,17 @@ enum SelfTest {
     private static var keepAlive: AnyObject?
     private static var failures = 0
 
+    /// `-SluglineQuitTest`: open a window, then quit normally (checks for crash-on-quit).
+    static var quitTestRequested: Bool { ProcessInfo.processInfo.arguments.contains("-SluglineQuitTest") }
+
+    static func runQuitTest() {
+        NewDocumentSeed.openNew(with: "")
+        Task {
+            try? await Task.sleep(for: .seconds(2))
+            NSApp.terminate(nil)
+        }
+    }
+
     static func runIfRequested() {
         guard let out = outDir else { return }
         try? FileManager.default.createDirectory(at: out, withIntermediateDirectories: true)
@@ -281,6 +292,22 @@ enum SelfTest {
         let tutorial = FountainParser.parse(NewDocumentSeed.tutorial)
         check(tutorial.scenes.count >= 4, "tutorial has scenes (\(tutorial.scenes.count))")
         editor.undoManager?.removeAllActions()
+
+        // The tutorial, as a first-time writer sees it.
+        NewDocumentSeed.openNew(with: NewDocumentSeed.tutorial)
+        try? await Task.sleep(for: .seconds(1.2))
+        if let tutorialEditor = NSApp.windows.compactMap({ find(in: $0.contentView) }).first(where: { $0.editor !== editor })?.editor {
+            tutorialEditor.textView.window?.setContentSize(NSSize(width: 1100, height: 900))
+            try? await Task.sleep(for: .milliseconds(500))
+            snapshot(tutorialEditor.textView.window, "7-tutorial", out: out)
+            let tv = tutorialEditor.textView
+            let loc = (tutorialEditor.storage.string as NSString).range(of: "INT. YOUR DESK - CONTINUOUS").location
+            tv.setSelectedRange(NSRange(location: loc, length: 0))
+            tutorialEditor.centerCaret()
+            try? await Task.sleep(for: .milliseconds(600))
+            snapshot(tutorialEditor.textView.window, "8-tutorial-mid", out: out)
+            check(tutorialEditor.pageCount >= 2, "tutorial paginates (\(tutorialEditor.pageCount) pages)")
+        }
     }
 }
 #endif
