@@ -258,87 +258,136 @@ extension EditorController {
         replace(sel, with: marker + selected + marker, select: NSRange(location: sel.location + m, length: sel.length))
     }
 
-    // MARK: Ghost completion
+    // MARK: SmartType
 
+    static let headingPrefixes = ["INT.", "EXT.", "INT./EXT.", "EST.", "I/E."]
     static let extensions = ["V.O.)", "O.S.)", "O.C.)", "CONT'D)"]
     static let transitions = ["CUT TO:", "SMASH CUT TO:", "MATCH CUT TO:", "DISSOLVE TO:", "JUMP CUT TO:", "FADE TO BLACK.", "FADE OUT."]
 
-    func computeGhost() -> ScreenplayTextView.Ghost? {
+    /// Characters in the order they're most likely to speak next: whoever spoke before the
+    /// last speaker (conversations alternate), then the rest of this scene, then everyone.
+    func likelySpeakers(before line: Int) -> [String] {
+        let sceneStart = parsed.scene(containingLine: line)?.lineIndex ?? 0
+        var recent: [String] = []
+        var i = line - 1
+        while i >= sceneStart, i >= 0 {
+            if parsed.lines[i].type == .character {
+                let name = FountainParser.characterName(from: parsed.lines[i].displayText).uppercased()
+                if !name.isEmpty, !recent.contains(name) { recent.append(name) }
+            }
+            i -= 1
+        }
+        var order: [String] = []
+        if recent.count >= 2 { order.append(recent[1]) }
+        order += recent.dropFirst(2)
+        if let last = recent.first { order.append(last) }
+        let cast = parsed.scene(containingLine: line)?.characters ?? []
+        for name in cast + parsed.characters where !order.contains(name) { order.append(name) }
+        return order
+    }
+
+    private func options(_ all: [String], matching partial: String) -> [String] {
+        let p = partial.uppercased()
+        return all.filter { $0.uppercased().hasPrefix(p) && $0.uppercased() != p }
+    }
+
+    func computeCompletion(keeping previous: ScreenplayTextView.Completion?) -> ScreenplayTextView.Completion? {
         let sel = textView.selectedRange()
         guard sel.length == 0, textView.window?.firstResponder === textView || textView.window == nil,
               let current = line(caretLine) else { return nil }
         let lineEnd = current.range.location + current.range.length
         guard sel.location == lineEnd, sel.location >= current.range.location else { return nil }
-        let typed = current.text
-        let trimmed = typed.trimmingCharacters(in: .whitespaces)
+        // Keep trailing spaces: "INT. " and "KITCHEN - " are exactly where lists appear.
+        let trimmed = String(current.text.drop(while: { $0 == " " || $0 == "\t" }))
+        var result: ScreenplayTextView.Completion?
 
         switch caretElement {
         case .character:
-            var name = trimmed.uppercased()
+            var name = trimmed
             if name.hasPrefix("@") { name.removeFirst() }
-            guard !name.isEmpty else { return nil }
             if let open = name.lastIndex(of: "("), !name.contains(")") {
                 let partial = String(name[name.index(after: open)...])
-                if let ext = Self.extensions.first(where: { $0.hasPrefix(partial) && $0 != partial }) {
-                    return .init(text: String(ext.dropFirst(partial.count)), acceptsOnReturn: true, replacementLine: nil)
-                }
-                return nil
-            }
-            if let match = parsed.characters.first(where: { $0.hasPrefix(name) && $0 != name }) {
-                return .init(text: String(match.dropFirst(name.count)), acceptsOnReturn: true, replacementLine: nil)
+                let items = options(Self.extensions, matching: partial)
+                if !items.isEmpty { result = .init(kind: .cueExtension, items: items, typed: partial) }
+            } else {
+                let items = options(likelySpeakers(before: caretLine), matching: name)
+                if !items.isEmpty { result = .init(kind: .character, items: Array(items.prefix(12)), typed: name) }
             }
         case .sceneHeading:
-            let up = trimmed.uppercased()
-            if let dash = up.range(of: " - ", options: .backwards) {
-                let partial = String(up[dash.upperBound...])
-                guard !partial.isEmpty else { return nil }
-                if let time = parsed.timesOfDay.first(where: { $0.hasPrefix(partial) && $0 != partial }) {
-                    return .init(text: String(time.dropFirst(partial.count)), acceptsOnReturn: true, replacementLine: nil)
+            if let dash = trimmed.range(of: " - ", options: .backwards) {
+                let partial = String(trimmed[dash.upperBound...])
+                let items = options(parsed.timesOfDay, matching: partial)
+                if !items.isEmpty { result = .init(kind: .time, items: items, typed: partial) }
+            } else if let prefix = FountainParser.sceneHeadingPrefixes.first(where: { trimmed.uppercased().hasPrefix($0) }) {
+                var rest = String(trimmed.dropFirst(prefix.count))
+                if rest.hasPrefix(".") { rest.removeFirst() }
+                guard rest.hasPrefix(" ") else { break }
+                let partial = String(rest.drop(while: { $0 == " " }))
+                // The location being typed on this very line isn't a suggestion.
+                let known = parsed.locations.filter { loc in
+                    parsed.lines.enumerated().contains { $0.offset != caretLine && $0.element.type == .sceneHeading
+                        && FountainParser.splitHeading($0.element.displayText).location == loc }
                 }
-                return nil
-            }
-            guard let prefix = FountainParser.sceneHeadingPrefixes.first(where: { up.hasPrefix($0) }) else { return nil }
-            var rest = String(up.dropFirst(prefix.count))
-            if rest.hasPrefix(".") { rest.removeFirst() }
-            let partial = rest.trimmingCharacters(in: .whitespaces)
-            guard !partial.isEmpty, rest.hasPrefix(" ") else { return nil }
-            if let location = parsed.locations.first(where: { $0.hasPrefix(partial) && $0 != partial }) {
-                return .init(text: String(location.dropFirst(partial.count)), acceptsOnReturn: true, replacementLine: nil)
+                let items = options(known, matching: partial)
+                if !items.isEmpty { result = .init(kind: .location, items: items, typed: partial) }
             }
         case .transition:
-            var up = trimmed.uppercased()
-            if up.hasPrefix(">") { up = String(up.dropFirst()).trimmingCharacters(in: .whitespaces) }
-            guard !up.isEmpty else { return nil }
-            if let t = Self.transitions.first(where: { $0.hasPrefix(up) && $0 != up }) {
-                return .init(text: String(t.dropFirst(up.count)), acceptsOnReturn: true, replacementLine: nil)
-            }
+            var partial = trimmed
+            if partial.hasPrefix(">") { partial = String(partial.dropFirst()).trimmingCharacters(in: .whitespaces) }
+            let items = options(Self.transitions, matching: partial)
+            if !items.isEmpty { result = .init(kind: .transition, items: items, typed: partial) }
         case .action, .empty:
-            // Typing a known name at the start of a block: offer to make it a cue.
-            guard startsBlock(caretLine), trimmed.count >= 2, !trimmed.contains(" "),
-                  trimmed.allSatisfy({ $0.isLetter || $0 == "." || $0 == "'" || $0 == "-" }) else { return nil }
-            let up = trimmed.uppercased()
-            if let match = parsed.characters.first(where: { $0.hasPrefix(up) && $0 != up }) {
-                let rest = String(match.dropFirst(up.count))
-                // Show the remainder in the case being typed; accepting makes the whole line a cue.
-                let shown = trimmed == up ? rest : rest.lowercased()
-                return .init(text: shown, acceptsOnReturn: false, replacementLine: match)
+            guard startsBlock(caretLine), trimmed.count >= 2, !trimmed.contains(" ") else { break }
+            // "int" → INT. / INT./EXT.
+            if trimmed.count >= 3 {
+                let items = options(Self.headingPrefixes, matching: trimmed)
+                if !items.isEmpty {
+                    result = .init(kind: .headingPrefix, items: items, typed: trimmed)
+                    break
+                }
             }
+            // A known name typed at the start of a block: offer to make it a cue.
+            guard trimmed.allSatisfy({ $0.isLetter || $0 == "." || $0 == "'" || $0 == "-" }) else { break }
+            let items = options(likelySpeakers(before: caretLine), matching: trimmed)
+            if !items.isEmpty { result = .init(kind: .characterFromAction, items: Array(items.prefix(12)), typed: trimmed) }
         default:
             break
         }
-        return nil
+
+        // Keep the writer's highlighted choice while the list narrows.
+        if var r = result, let previous, previous.kind == r.kind, let i = r.items.firstIndex(of: previous.current) {
+            r.selected = i
+            result = r
+        }
+        return result
     }
 
-    func acceptGhost() {
-        guard let ghost = textView.ghost, let current = line(caretLine) else { return }
-        textView.ghost = nil
-        if let replacement = ghost.replacementLine {
+    /// Accept the selected option. With `chaining`, a heading continues on to the next list
+    /// (INT. → location → " - " → time). Returns true if the keystroke is fully handled.
+    @discardableResult
+    func acceptCompletion(chaining: Bool) -> Bool {
+        guard let completion = textView.completion, let current = line(caretLine) else { return false }
+        textView.completion = nil
+        let caret = textView.selectedRange().location
+        let typedLength = (completion.typed as NSString).length
+        switch completion.kind {
+        case .characterFromAction:
             let leading = current.text.prefix(while: { $0 == " " || $0 == "\t" })
-            let newLine = String(leading) + replacement
+            let newLine = String(leading) + completion.current
+            overrides[caretLine] = .character
             replace(current.range, with: newLine,
                     select: NSRange(location: current.range.location + (newLine as NSString).length, length: 0))
-        } else {
-            textView.superInsertText(ghost.text, replacementRange: textView.selectedRange())
+            return true
+        case .headingPrefix:
+            textView.superInsertText(completion.current + " ", replacementRange: NSRange(location: caret - typedLength, length: typedLength))
+            return true
+        case .location:
+            let suffix = chaining ? " - " : ""
+            textView.superInsertText(completion.current + suffix, replacementRange: NSRange(location: caret - typedLength, length: typedLength))
+            return chaining
+        default:
+            textView.superInsertText(completion.current, replacementRange: NSRange(location: caret - typedLength, length: typedLength))
+            return false
         }
     }
 }

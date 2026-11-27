@@ -473,10 +473,10 @@ final class EditorController: NSObject, ScriptContentSource {
         }
     }
 
-    // MARK: Ghost completion
+    // MARK: SmartType
 
     func updateGhost() {
-        textView.ghost = ghostSuppressed ? nil : computeGhost()
+        textView.completion = ghostSuppressed ? nil : computeCompletion(keeping: textView.completion)
     }
 }
 
@@ -538,4 +538,5 @@ enum Prefs {
     static let elementLabels = "showElementLabels"
     static let pageBreaks = "showPageBreaks"
     static let claudeForSuggestions = "useClaudeForSuggestions"
+    static let showWelcome = "showWelcomeOnStartup"
 }

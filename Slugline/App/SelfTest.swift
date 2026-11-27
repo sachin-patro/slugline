@@ -8,6 +8,12 @@ import SwiftUI
 /// and quits. Used during development, never shipped.
 @MainActor
 enum SelfTest {
+    /// Any automated run (self-test, quit test, launch check, screenshot capture).
+    static var isAutomated: Bool {
+        let args = ProcessInfo.processInfo.arguments
+        return ["-SluglineSelfTest", "-SluglineQuitTest", "-SluglineCaptureOnboarding"].contains(where: args.contains)
+    }
+
     static var outDir: URL? {
         let args = ProcessInfo.processInfo.arguments
         guard let i = args.firstIndex(of: "-SluglineSelfTest"), i + 1 < args.count else { return nil }
@@ -175,7 +181,8 @@ enum SelfTest {
         // Ghost completion of a known name, from a lowercase start in action.
         type(tv, "ma")
         await pause()
-        check(tv.ghost?.replacementLine == "MAYA", "ghost offers MAYA (\(String(describing: tv.ghost)))")
+        check(tv.completion?.kind == .characterFromAction && tv.completion?.current == "MAYA" && tv.completion?.ghostText == "ya",
+              "SmartType offers MAYA from a lowercase start (\(String(describing: tv.completion)))")
         snapshot(tv.window, "1-ghost", out: out)
         tv.insertTab(nil)
         check(editor.storage.string.hasSuffix("\nMAYA"), "Tab accepts ghost → MAYA cue")
@@ -183,17 +190,48 @@ enum SelfTest {
         type(tv, "Liar.")
         tv.insertNewline(nil)
 
-        // Heading completion of a known location.
-        type(tv, "int. ki")
+        // SmartType heading flow: "int" → INT. → location list → " - " → time list.
+        type(tv, "int")
         await pause()
-        check(tv.ghost?.text == "TCHEN", "ghost completes location (\(String(describing: tv.ghost?.text)))")
+        check(tv.completion?.kind == .headingPrefix && tv.completion?.items.first == "INT.", "int offers INT. (\(String(describing: tv.completion?.items)))")
         tv.insertTab(nil)
-        type(tv, " - d")
         await pause()
-        check(tv.ghost?.text == "AY", "ghost completes time of day (\(String(describing: tv.ghost?.text)))")
+        check(editor.storage.string.hasSuffix("\nINT. "), "Tab → INT. ")
+        check(tv.completion?.kind == .location && tv.completion?.items == ["KITCHEN"], "location list appears (\(String(describing: tv.completion?.items)))")
+        type(tv, "ki")
+        await pause()
+        check(tv.completion?.ghostText == "TCHEN", "ghost previews the location (\(String(describing: tv.completion?.ghostText)))")
+        snapshot(tv.window, "1b-location", out: out)
+        tv.insertTab(nil)
+        await pause()
+        check(editor.storage.string.hasSuffix("INT. KITCHEN - "), "Tab chains to ' - '")
+        check(tv.completion?.kind == .time && (tv.completion?.items.count ?? 0) >= 4, "time list appears (\(String(describing: tv.completion?.items)))")
+        check(tv.completion?.items.first == "NIGHT", "times used in the script come first")
+        tv.moveDown(nil)
+        check(tv.completion?.current == "DAY", "↓ moves the selection (\(String(describing: tv.completion?.current)))")
+        snapshot(tv.window, "1c-time", out: out)
         tv.insertNewline(nil)
-        check(editor.storage.string.contains("INT. KITCHEN - DAY\n\n"), "Return accepts ghost and moves on")
+        check(editor.storage.string.contains("INT. KITCHEN - DAY\n\n"), "Return accepts the time and moves on")
         type(tv, "Later. The pot has boiled over.")
+        tv.insertNewline(nil)
+        // Conversations alternate: after LEO then MAYA spoke in a scene, Tab suggests LEO.
+        tv.insertTab(nil)
+        type(tv, "LEO")
+        tv.insertNewline(nil)
+        type(tv, "Morning.")
+        tv.insertNewline(nil)
+        tv.insertTab(nil)
+        type(tv, "MAYA")
+        tv.insertNewline(nil)
+        type(tv, "Is it?")
+        tv.insertNewline(nil)
+        tv.insertTab(nil)
+        await pause()
+        check(tv.completion?.kind == .character && tv.completion?.items.first == "LEO", "empty cue suggests the next speaker first (\(String(describing: tv.completion?.items)))")
+        tv.insertNewline(nil)
+        check(editor.caretElement == .dialogue && editor.storage.string.hasSuffix("LEO\n"), "Return accepts the cue and moves to dialogue")
+        type(tv, "Yes.")
+        await pause()
 
         let parsed = FountainParser.parse(editor.storage.string)
         check(parsed.scenes.count == 2, "two scenes parsed (\(parsed.scenes.count))")

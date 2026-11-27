@@ -21,9 +21,15 @@ private struct WritingSettings: View {
     @AppStorage(Prefs.focusMode) private var focusMode = false
     @AppStorage(Prefs.elementLabels) private var labels = true
     @AppStorage(Prefs.pageBreaks) private var pageBreaks = true
+    @AppStorage(AppearancePreference.key) private var appearance = AppearancePreference.system.rawValue
+    @AppStorage(Prefs.showWelcome) private var showWelcome = true
 
     var body: some View {
         Form {
+            Picker("Appearance", selection: $appearance) {
+                ForEach(AppearancePreference.allCases) { Text($0.title).tag($0.rawValue) }
+            }
+            .pickerStyle(.segmented)
             Slider(value: $fontSize, in: 11...24, step: 1) {
                 Text("Text size")
             } minimumValueLabel: {
@@ -39,6 +45,7 @@ private struct WritingSettings: View {
                 .font(.caption).foregroundStyle(.secondary)
             Toggle("Show element name in the margin", isOn: $labels)
             Toggle("Show page breaks", isOn: $pageBreaks)
+            Toggle("Show the welcome tour when Slugline opens", isOn: $showWelcome)
         }
         .formStyle(.grouped)
         .onChange(of: fontSize) { _, size in NotificationCenter.default.post(name: .sluglinePrefsChanged, object: nil, userInfo: ["fontSize": size]) }
@@ -46,6 +53,7 @@ private struct WritingSettings: View {
         .onChange(of: focusMode) { NotificationCenter.default.post(name: .sluglinePrefsChanged, object: nil) }
         .onChange(of: labels) { NotificationCenter.default.post(name: .sluglinePrefsChanged, object: nil) }
         .onChange(of: pageBreaks) { NotificationCenter.default.post(name: .sluglinePrefsChanged, object: nil) }
+        .onChange(of: appearance) { AppearancePreference.apply() }
     }
 }
 

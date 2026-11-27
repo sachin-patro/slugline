@@ -5,6 +5,17 @@ import SwiftUI
 struct SluglineApp: App {
     @NSApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
 
+    init() {
+        UserDefaults.standard.register(defaults: [Prefs.showWelcome: true])
+    }
+
+    private var showsWelcomeAtLaunch: Bool {
+        #if DEBUG
+        if SelfTest.isAutomated { return false }
+        #endif
+        return UserDefaults.standard.bool(forKey: Prefs.showWelcome)
+    }
+
     var body: some Scene {
         DocumentGroup(newDocument: { ScreenplayDocument(body: NewDocumentSeed.take()) }) { file in
             ScriptWindow(document: file.document)
@@ -12,6 +23,16 @@ struct SluglineApp: App {
         }
         .defaultSize(width: 1100, height: 820)
         .commands { ScriptCommands() }
+
+        Window("Welcome to Slugline", id: "welcome") {
+            WelcomeView()
+        }
+        .windowStyle(.hiddenTitleBar)
+        .windowResizability(.contentSize)
+        .windowLevel(.floating)
+        .defaultPosition(.center)
+        .defaultLaunchBehavior(showsWelcomeAtLaunch ? .presented : .suppressed)
+        .restorationBehavior(.disabled)
 
         Settings {
             SettingsView()
@@ -23,13 +44,6 @@ struct SluglineApp: App {
 /// pre-filled with the tutorial.
 enum NewDocumentSeed {
     nonisolated(unsafe) private static var pending: String?
-
-    nonisolated static func seed(_ body: String) { pending = body }
-
-    nonisolated static func takePending() -> String? {
-        defer { pending = nil }
-        return pending
-    }
 
     nonisolated static func take() -> String {
         defer { pending = nil }
@@ -50,19 +64,10 @@ enum NewDocumentSeed {
 }
 
 final class AppDelegate: NSObject, NSApplicationDelegate {
-    private static let launchedKey = "hasLaunchedBefore"
-    /// On first launch the tutorial opens instead of a blank page.
-    private var opensTutorial = false
-
     func applicationWillFinishLaunching(_ notification: Notification) {
         // Open straight to a page, not the Open panel macOS shows document apps by default.
         UserDefaults.standard.register(defaults: ["NSShowAppCentricOpenPanelInsteadOfUntitledFile": false])
-        opensTutorial = !UserDefaults.standard.bool(forKey: Self.launchedKey)
-        #if DEBUG
-        if SelfTest.quitTestRequested || SelfTest.outDir != nil { opensTutorial = false }
-        #endif
-        // The page macOS opens at launch becomes the tutorial on first run.
-        if opensTutorial { NewDocumentSeed.seed(NewDocumentSeed.tutorial) }
+        AppearancePreference.apply()
     }
 
     func applicationDidFinishLaunching(_ notification: Notification) {
@@ -78,13 +83,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             return
         }
         #endif
-        if opensTutorial {
-            UserDefaults.standard.set(true, forKey: Self.launchedKey)
-            // If no page opened on its own (e.g. windows were restored), open the tutorial now.
-            DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
-                if let body = NewDocumentSeed.takePending() { NewDocumentSeed.openNew(with: body) }
-            }
-        }
         NotificationCenter.default.addObserver(forName: .sluglinePrefsChanged, object: nil, queue: .main) { _ in
             MainActor.assumeIsolated { AppDelegate.applyPrefsToOpenEditors() }
         }
@@ -116,6 +114,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
 struct ScriptCommands: Commands {
     @FocusedValue(\.editor) private var editor
+    @Environment(\.openWindow) private var openWindow
+    @AppStorage(AppearancePreference.key) private var appearance = AppearancePreference.system.rawValue
 
     var body: some Commands {
         CommandGroup(after: .saveItem) {
@@ -187,10 +187,16 @@ struct ScriptCommands: Commands {
             Toggle("Typewriter Scrolling", isOn: binding(\.typewriterScrolling))
             Toggle("Element Names in Margin", isOn: binding(\.showsElementLabels))
             Toggle("Page Breaks", isOn: binding(\.showsPageBreaks))
+            Picker("Appearance", selection: Binding(
+                get: { appearance },
+                set: { appearance = $0; AppearancePreference.apply() })) {
+                ForEach(AppearancePreference.allCases) { Text($0.title).tag($0.rawValue) }
+            }
             Divider()
         }
 
         CommandGroup(replacing: .help) {
+            Button("Welcome to Slugline") { openWindow(id: "welcome") }
             Button("Screenwriting Basics") { NewDocumentSeed.openNew(with: NewDocumentSeed.tutorial) }
             Link("The Fountain Syntax", destination: URL(string: "https://fountain.io/syntax")!)
         }

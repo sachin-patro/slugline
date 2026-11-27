@@ -14,11 +14,13 @@
 		17656D8ED064120B8BC02668 /* EditorController+Structure.swift in Sources */ = {isa = PBXBuildFile; fileRef = BD13718A0E6A193BDA0DD180 /* EditorController+Structure.swift */; };
 		25B1AC5931D19F53E87989FC /* NotesInspector.swift in Sources */ = {isa = PBXBuildFile; fileRef = A5F3669F1F727CBE2D5BD996 /* NotesInspector.swift */; };
 		3AB248781CFF010C8EAC64DE /* SluglineApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 308F4C1804FCB150D87D9C77 /* SluglineApp.swift */; };
+		4688FCC0B841B5D281654630 /* Appearance.swift in Sources */ = {isa = PBXBuildFile; fileRef = 317FCA7218F2A3DA1C319ACB /* Appearance.swift */; };
 		4D553D28C7A1498CFD8BB0E4 /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8EE73CBD39FE71F8B378C7AC /* SettingsView.swift */; };
 		65A5D91C418027CCFF985B63 /* AssistController.swift in Sources */ = {isa = PBXBuildFile; fileRef = DE458ED951267A5508FBBAB7 /* AssistController.swift */; };
 		66CAD7D696DB49819EF53BB5 /* ScriptWindow.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2BD0ACC46FF0ACD3F3FAE4A6 /* ScriptWindow.swift */; };
 		6B0D49453D0426397ACF0D3B /* OFL.txt in Resources */ = {isa = PBXBuildFile; fileRef = 4B247D7377FEAD6B44038638 /* OFL.txt */; };
 		7157DEE3405AAF024BC9E925 /* EditorController+Typing.swift in Sources */ = {isa = PBXBuildFile; fileRef = BA9B7BDA6DBDE1DB10B19C7C /* EditorController+Typing.swift */; };
+		79A6C2305575DDB43E70574D /* WelcomeView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB0FEB0C627E12E895190352 /* WelcomeView.swift */; };
 		7BCAD9CA4EF366CAB2E2483B /* Welcome.fountain in Resources */ = {isa = PBXBuildFile; fileRef = FC63C460B21F8CF2D4BC20A6 /* Welcome.fountain */; };
 		7DCE326821F4AF30E7AC25AD /* CourierPrime-Italic.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 4E3B50E1A2752D0C46917F28 /* CourierPrime-Italic.ttf */; };
 		8B1F02C5F7EB0C4849D2FB0B /* ScreenplayStyler.swift in Sources */ = {isa = PBXBuildFile; fileRef = FDCDE728156FAEE98C453850 /* ScreenplayStyler.swift */; };
@@ -46,6 +48,7 @@
 		2BD0ACC46FF0ACD3F3FAE4A6 /* ScriptWindow.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScriptWindow.swift; sourceTree = "<group>"; };
 		2C87DFF3A31CBF76DA669642 /* CourierPrime-Regular.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "CourierPrime-Regular.ttf"; sourceTree = "<group>"; };
 		308F4C1804FCB150D87D9C77 /* SluglineApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SluglineApp.swift; sourceTree = "<group>"; };
+		317FCA7218F2A3DA1C319ACB /* Appearance.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Appearance.swift; sourceTree = "<group>"; };
 		4B247D7377FEAD6B44038638 /* OFL.txt */ = {isa = PBXFileReference; lastKnownFileType = text; path = OFL.txt; sourceTree = "<group>"; };
 		4E3B50E1A2752D0C46917F28 /* CourierPrime-Italic.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "CourierPrime-Italic.ttf"; sourceTree = "<group>"; };
 		79B27A38ED86F51129C03101 /* Slugline.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Slugline.app; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -59,6 +62,7 @@
 		A146F76ECDA48590B035DFA8 /* EditorController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EditorController.swift; sourceTree = "<group>"; };
 		A5F3669F1F727CBE2D5BD996 /* NotesInspector.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NotesInspector.swift; sourceTree = "<group>"; };
 		BA9B7BDA6DBDE1DB10B19C7C /* EditorController+Typing.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "EditorController+Typing.swift"; sourceTree = "<group>"; };
+		BB0FEB0C627E12E895190352 /* WelcomeView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WelcomeView.swift; sourceTree = "<group>"; };
 		BD13718A0E6A193BDA0DD180 /* EditorController+Structure.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "EditorController+Structure.swift"; sourceTree = "<group>"; };
 		CBD054788250049C5712917F /* CoachController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CoachController.swift; sourceTree = "<group>"; };
 		D4DC6D230764A2305647CD77 /* ElementGuide.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ElementGuide.swift; sourceTree = "<group>"; };
@@ -86,6 +90,7 @@
 		0272B57C7857A2B15CCDE08F /* Settings */ = {
 			isa = PBXGroup;
 			children = (
+				317FCA7218F2A3DA1C319ACB /* Appearance.swift */,
 				8EE73CBD39FE71F8B378C7AC /* SettingsView.swift */,
 			);
 			path = Settings;
@@ -132,6 +137,7 @@
 				65D0FE403037E3E226551EAD /* Document */,
 				718E10B40E4B000C13BB41EB /* Editor */,
 				A33D340A489893BA7C735BEE /* Learn */,
+				DB57CA9EC6433C182E43228C /* Onboarding */,
 				BEC52E9C0FF8C257D015A57B /* Resources */,
 				0272B57C7857A2B15CCDE08F /* Settings */,
 				35998CBBE3633F7DE5EAFE05 /* Structure */,
@@ -203,6 +209,14 @@
 				AE953B56936FC3F7DDB79104 /* Fonts */,
 			);
 			path = Resources;
+			sourceTree = "<group>";
+		};
+		DB57CA9EC6433C182E43228C /* Onboarding */ = {
+			isa = PBXGroup;
+			children = (
+				BB0FEB0C627E12E895190352 /* WelcomeView.swift */,
+			);
+			path = Onboarding;
 			sourceTree = "<group>";
 		};
 		E31588D01CD6F18623A6BC9A /* Alternatives */ = {
@@ -306,6 +320,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				B4BC833BBFBA65C57434D971 /* AlternativesStore.swift in Sources */,
+				4688FCC0B841B5D281654630 /* Appearance.swift in Sources */,
 				65A5D91C418027CCFF985B63 /* AssistController.swift in Sources */,
 				1395E5992211DEA205C1090C /* AssistView.swift in Sources */,
 				CF8B4D662F82D53A71B29183 /* BoardView.swift in Sources */,
@@ -326,6 +341,7 @@
 				4D553D28C7A1498CFD8BB0E4 /* SettingsView.swift in Sources */,
 				3AB248781CFF010C8EAC64DE /* SluglineApp.swift in Sources */,
 				DCE3084EA414A3D5C0DC10CD /* Typography.swift in Sources */,
+				79A6C2305575DDB43E70574D /* WelcomeView.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

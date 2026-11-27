@@ -2,22 +2,41 @@ import AppKit
 import SluglineKit
 
 /// The writing surface. A TextKit 1 `NSTextView` that knows screenplay keystrokes:
-/// Return and Tab move between elements, `??` asks for help, ghost text completes names.
+/// Return and Tab move between elements, `??` asks for help, SmartType completes names.
 final class ScreenplayTextView: NSTextView {
     weak var editor: EditorController?
 
-    /// Inline completion shown after the caret (not part of the text).
-    struct Ghost: Equatable {
-        var text: String
-        /// Return accepts it too (cues, headings), not just Tab / →.
-        var acceptsOnReturn: Bool
-        /// If set, accepting replaces the whole caret line with this.
-        var replacementLine: String?
+    /// SmartType: options for what's being typed at the caret. The selected option is
+    /// previewed inline as grey ghost text; a list appears when there's a choice to make.
+    struct Completion: Equatable {
+        enum Kind: Equatable { case headingPrefix, location, time, character, characterFromAction, cueExtension, transition }
+        var kind: Kind
+        var items: [String]
+        var selected = 0
+        /// What has been typed so far (it's replaced by the chosen item).
+        var typed: String
+
+        var current: String { items[selected] }
+
+        /// The rest of the selected option, shown inline after the caret.
+        var ghostText: String {
+            let upperTyped = typed.uppercased()
+            guard current.uppercased().hasPrefix(upperTyped) else { return "" }
+            let rest = String(current.dropFirst(typed.count))
+            // Echo the writer's case while they're typing a name in action (it becomes a cue on accept).
+            return kind == .characterFromAction && typed != upperTyped ? rest.lowercased() : rest
+        }
+
+        var showsList: Bool { items.count > 1 || typed.isEmpty }
+
+        /// Return accepts (cues, headings, transitions) — not a name typed in action.
+        var acceptsOnReturn: Bool { kind != .characterFromAction }
     }
 
-    var ghost: Ghost? {
-        didSet { if ghost != oldValue { needsDisplay = true } }
+    var completion: Completion? {
+        didSet { if completion != oldValue { needsDisplay = true } }
     }
+    private var completionRowRects: [(Int, NSRect)] = []
 
     private(set) var chipRects: [(UUID, NSRect)] = []
     private var elementLabelRect: NSRect = .zero
@@ -57,8 +76,9 @@ final class ScreenplayTextView: NSTextView {
     override func insertNewline(_ sender: Any?) {
         guard let editor else { return super.insertNewline(sender) }
         let shift = NSApp.currentEvent?.modifierFlags.contains(.shift) ?? false
-        if let ghost, ghost.acceptsOnReturn, !shift {
-            editor.acceptGhost()
+        if let completion, completion.acceptsOnReturn, !shift {
+            // "int" + Return becomes "INT. " and keeps going; otherwise accept and move on.
+            if editor.acceptCompletion(chaining: completion.kind == .headingPrefix) { return }
         }
         editor.smartNewline(plain: shift)
     }
@@ -70,8 +90,8 @@ final class ScreenplayTextView: NSTextView {
 
     override func insertTab(_ sender: Any?) {
         guard let editor else { return super.insertTab(sender) }
-        if ghost != nil {
-            editor.acceptGhost()
+        if completion != nil {
+            _ = editor.acceptCompletion(chaining: true)
         } else {
             editor.cycleElement(forward: true)
         }
@@ -82,16 +102,34 @@ final class ScreenplayTextView: NSTextView {
     }
 
     override func moveRight(_ sender: Any?) {
-        if ghost != nil, selectedRange().length == 0, let editor {
-            editor.acceptGhost()
+        if completion != nil, selectedRange().length == 0, let editor {
+            _ = editor.acceptCompletion(chaining: false)
             return
         }
         super.moveRight(sender)
     }
 
+    override func moveDown(_ sender: Any?) {
+        if var c = completion, c.items.count > 1 {
+            c.selected = (c.selected + 1) % c.items.count
+            completion = c
+            return
+        }
+        super.moveDown(sender)
+    }
+
+    override func moveUp(_ sender: Any?) {
+        if var c = completion, c.items.count > 1 {
+            c.selected = (c.selected + c.items.count - 1) % c.items.count
+            completion = c
+            return
+        }
+        super.moveUp(sender)
+    }
+
     override func cancelOperation(_ sender: Any?) {
-        if ghost != nil {
-            ghost = nil
+        if completion != nil {
+            completion = nil
             editor?.suppressGhostOnce()
             return
         }
@@ -185,20 +223,71 @@ final class ScreenplayTextView: NSTextView {
         drawPageBreaks(editor: editor, dirtyRect: dirtyRect)
         drawAlternatives(editor: editor, dirtyRect: dirtyRect)
         drawElementLabel(editor: editor)
-        drawGhost()
+        drawCompletion(editor: editor)
     }
 
-    private func drawGhost() {
-        guard let ghost, !ghost.text.isEmpty, selectedRange().length == 0 else { return }
+    private func drawCompletion(editor: EditorController) {
+        completionRowRects = []
+        guard let completion, selectedRange().length == 0 else { return }
         let location = selectedRange().location
         let caret = caretRect(at: location)
         guard caret != .zero, let line = lineRect(atCharacter: location) else { return }
         var attrs = typingAttributes
-        attrs[.foregroundColor] = Typography.ghost
         attrs.removeValue(forKey: .paragraphStyle)
         attrs.removeValue(forKey: ScreenplayStyler.alternativeKey)
-        // Glyphs sit at the top of their line fragment; line spacing is added below.
-        (ghost.text as NSString).draw(at: NSPoint(x: caret.minX, y: line.minY), withAttributes: attrs)
+        let font = (attrs[.font] as? NSFont) ?? Typography.font(size: editor.metrics.fontSize)
+
+        // Inline preview of the selected option. Glyphs sit at the top of their line fragment.
+        let ghostText = completion.ghostText
+        if !ghostText.isEmpty {
+            var ghostAttrs = attrs
+            ghostAttrs[.foregroundColor] = Typography.ghost
+            (ghostText as NSString).draw(at: NSPoint(x: caret.minX, y: line.minY), withAttributes: ghostAttrs)
+        }
+        guard completion.showsList else { return }
+
+        // The list, aligned under the start of what's being typed.
+        let rowFont = Typography.font(size: max(editor.metrics.fontSize - 2, 11))
+        let rowHeight = ceil(rowFont.boundingRectForFont.height) + 8
+        let maxRows = 7
+        let visibleCount = min(completion.items.count, maxRows)
+        let first = min(max(0, completion.selected - maxRows + 1), max(0, completion.items.count - maxRows))
+        let rowAttrs: [NSAttributedString.Key: Any] = [.font: rowFont, .foregroundColor: NSColor.labelColor]
+        let widest = completion.items.map { ($0 as NSString).size(withAttributes: rowAttrs).width }.max() ?? 100
+        let hintAttrs: [NSAttributedString.Key: Any] = [.font: NSFont.systemFont(ofSize: 10), .foregroundColor: NSColor.tertiaryLabelColor]
+        let hint = "⇥ choose   ↑↓ move   esc" as NSString
+        let width = max(widest + 28, hint.size(withAttributes: hintAttrs).width + 24, 150)
+        let height = CGFloat(visibleCount) * rowHeight + 26
+        let typedWidth = (completion.typed as NSString).size(withAttributes: [.font: font]).width
+        var origin = NSPoint(x: caret.minX - typedWidth - 10, y: line.minY + font.boundingRectForFont.height + 6)
+        if origin.y + height > visibleRect.maxY - 8 { origin.y = line.minY - height - 6 }
+        let panel = NSRect(origin: origin, size: NSSize(width: width, height: height))
+
+        NSGraphicsContext.saveGraphicsState()
+        let shadow = NSShadow()
+        shadow.shadowColor = NSColor.black.withAlphaComponent(0.22)
+        shadow.shadowBlurRadius = 14
+        shadow.shadowOffset = NSSize(width: 0, height: -4)
+        shadow.set()
+        let background = NSBezierPath(roundedRect: panel, xRadius: 9, yRadius: 9)
+        NSColor.controlBackgroundColor.setFill()
+        background.fill()
+        NSGraphicsContext.restoreGraphicsState()
+        NSColor.separatorColor.setStroke()
+        background.lineWidth = 0.5
+        background.stroke()
+
+        for (offset, index) in (first..<(first + visibleCount)).enumerated() {
+            let row = NSRect(x: panel.minX + 4, y: panel.minY + 4 + CGFloat(offset) * rowHeight, width: panel.width - 8, height: rowHeight)
+            if index == completion.selected {
+                Typography.alternativeTint.withAlphaComponent(0.18).setFill()
+                NSBezierPath(roundedRect: row, xRadius: 5, yRadius: 5).fill()
+            }
+            let text = completion.items[index] as NSString
+            text.draw(at: NSPoint(x: row.minX + 10, y: row.minY + 4), withAttributes: rowAttrs)
+            completionRowRects.append((index, row))
+        }
+        hint.draw(at: NSPoint(x: panel.minX + 14, y: panel.maxY - 19), withAttributes: hintAttrs)
     }
 
     private func drawElementLabel(editor: EditorController) {
@@ -289,6 +378,12 @@ final class ScreenplayTextView: NSTextView {
 
     override func mouseDown(with event: NSEvent) {
         let point = convert(event.locationInWindow, from: nil)
+        if let (index, _) = completionRowRects.first(where: { $0.1.contains(point) }), var c = completion {
+            c.selected = index
+            completion = c
+            _ = editor?.acceptCompletion(chaining: true)
+            return
+        }
         if let (id, rect) = chipRects.first(where: { $0.1.insetBy(dx: -4, dy: -4).contains(point) }) {
             editor?.showAlternativeMenu(for: id, at: NSPoint(x: rect.minX, y: rect.maxY), in: self)
             return
