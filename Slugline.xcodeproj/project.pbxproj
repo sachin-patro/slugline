@@ -38,10 +38,12 @@
 		DE2E61439A05C7A0FD089402 /* ElementGuide.swift in Sources */ = {isa = PBXBuildFile; fileRef = D4DC6D230764A2305647CD77 /* ElementGuide.swift */; };
 		E59A25493B6F2482FC536656 /* SelfTest.swift in Sources */ = {isa = PBXBuildFile; fileRef = A12873CB80EAB1991E7F8EE4 /* SelfTest.swift */; };
 		E790D65B37A3E3151589BDD1 /* CourierPrime-BoldItalic.ttf in Resources */ = {isa = PBXBuildFile; fileRef = E99976B3D4FF9CEC8F17E5C5 /* CourierPrime-BoldItalic.ttf */; };
+		F1229C4E379E905252F33C39 /* OnboardingCapture.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0D2D9CB8C0FC87E2CA438BA7 /* OnboardingCapture.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
 		09EA30BE40C42958C99AE0E0 /* CourierPrime-Bold.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "CourierPrime-Bold.ttf"; sourceTree = "<group>"; };
+		0D2D9CB8C0FC87E2CA438BA7 /* OnboardingCapture.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OnboardingCapture.swift; sourceTree = "<group>"; };
 		265172E79D66540005297498 /* ClaudeClient.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ClaudeClient.swift; sourceTree = "<group>"; };
 		280C72F3098D7B3034512335 /* AlternativesStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AlternativesStore.swift; sourceTree = "<group>"; };
 		2B62FDA40F8DF19A64A487B0 /* EditorController+Alternatives.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "EditorController+Alternatives.swift"; sourceTree = "<group>"; };
@@ -121,6 +123,7 @@
 		3EFA5324EC24BD2AB62ACE80 /* App */ = {
 			isa = PBXGroup;
 			children = (
+				0D2D9CB8C0FC87E2CA438BA7 /* OnboardingCapture.swift */,
 				2BD0ACC46FF0ACD3F3FAE4A6 /* ScriptWindow.swift */,
 				A12873CB80EAB1991E7F8EE4 /* SelfTest.swift */,
 				308F4C1804FCB150D87D9C77 /* SluglineApp.swift */,
@@ -332,6 +335,7 @@
 				D573B8E93FDBCCB7D8B5FD37 /* EditorController.swift in Sources */,
 				DE2E61439A05C7A0FD089402 /* ElementGuide.swift in Sources */,
 				25B1AC5931D19F53E87989FC /* NotesInspector.swift in Sources */,
+				F1229C4E379E905252F33C39 /* OnboardingCapture.swift in Sources */,
 				D3D02456902105BCCCC2A317 /* OutlineView.swift in Sources */,
 				978A5830061F2845404711DF /* ScreenplayDocument.swift in Sources */,
 				8B1F02C5F7EB0C4849D2FB0B /* ScreenplayStyler.swift in Sources */,

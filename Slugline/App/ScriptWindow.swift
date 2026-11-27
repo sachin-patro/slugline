@@ -5,6 +5,11 @@ extension FocusedValues {
     @Entry var editor: EditorController?
 }
 
+extension EnvironmentValues {
+    /// Rendering a picture of a view (tour screenshots): swap AppKit-backed controls for text.
+    @Entry var isStaticPreview = false
+}
+
 /// The NSTextView-based writing surface, hosted in SwiftUI.
 struct EditorSurface: NSViewRepresentable {
     let editor: EditorController

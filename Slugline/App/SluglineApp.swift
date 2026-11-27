@@ -82,10 +82,29 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             SelfTest.runIfRequested()
             return
         }
+        if OnboardingCapture.outDir != nil {
+            OnboardingCapture.runIfRequested()
+            return
+        }
         #endif
+        // The welcome window counts as "a window", so macOS skips the blank page; open it ourselves.
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) {
+            AppDelegate.ensureDocumentWindow()
+        }
         NotificationCenter.default.addObserver(forName: .sluglinePrefsChanged, object: nil, queue: .main) { _ in
             MainActor.assumeIsolated { AppDelegate.applyPrefsToOpenEditors() }
         }
+    }
+
+    /// Make sure there's a page to write on.
+    @MainActor
+    static func ensureDocumentWindow() {
+        if NSDocumentController.shared.documents.isEmpty {
+            NewDocumentSeed.openNew(with: "")
+        }
+        // Keep the welcome tour in front of the page that just opened.
+        NSApp.windows.first { $0.identifier?.rawValue.contains("welcome") == true || $0.title == "Welcome to Slugline" }?
+            .orderFrontRegardless()
     }
 
     @MainActor

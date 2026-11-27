@@ -44,6 +44,14 @@ final class CoachController {
 
     var hasKey: Bool { ClaudeClient.stored != nil }
 
+    #if DEBUG
+    func debugShow(_ notes: Notes) {
+        self.notes = notes
+        readAt = Date()
+        phase = .ready
+    }
+    #endif
+
     func cancel() {
         task?.cancel()
         phase = notes == nil ? .idle : .ready

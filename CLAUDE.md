@@ -19,4 +19,5 @@ Native macOS screenwriting app (SwiftUI + AppKit, macOS 26, Swift 6 with MainAct
 ## Workflow
 - Regenerate the project after adding/removing files: `xcodegen`.
 - `cd Packages/SluglineKit && swift test` for engine changes; `scripts/selftest.sh` for editor behavior (extend `App/SelfTest.swift` when adding editor features). The terminal lacks screen-recording permission; the self-test's snapshots are how to see the UI.
+- Welcome tour screenshots are real captures: after changing editor visuals, run `scripts/capture-onboarding.sh` (stages scenes in `App/OnboardingCapture.swift`, writes light/dark PNGs into `Assets.xcassets/Onboarding`).
 - Commit working checkpoints frequently and push.

@@ -1,3 +1,4 @@
+import AppKit
 import SwiftUI
 
 /// The welcome tour: one feature per page, a real screenshot, a couple of tips.
@@ -72,8 +73,13 @@ struct WelcomeView: View {
 
     @AppStorage(Prefs.showWelcome) private var showOnStartup = true
     @Environment(\.dismissWindow) private var dismissWindow
-    @State private var index = 0
+    @Environment(\.isStaticPreview) private var isStaticPreview
+    @State private var index: Int
     @State private var forward = true
+
+    init(page: Int = 0) {
+        _index = State(initialValue: page)
+    }
 
     private var page: Page { Self.pages[index] }
     private var isLast: Bool { index == Self.pages.count - 1 }
@@ -94,9 +100,30 @@ struct WelcomeView: View {
         }
         .frame(width: 780, height: 640)
         .background(.background)
+        .onDisappear {
+            DispatchQueue.main.async {
+                if NSDocumentController.shared.documents.isEmpty { NewDocumentSeed.openNew(with: "") }
+            }
+        }
     }
 
+    @ViewBuilder
     private var footer: some View {
+        if isStaticPreview {
+            HStack {
+                Text("☐ Don’t show this again on startup").font(.system(size: 12)).foregroundStyle(.secondary)
+                Spacer()
+                Text(isLast ? "Start Writing" : "Next")
+                    .padding(.horizontal, 14).padding(.vertical, 6)
+                    .background(Capsule().fill(Color.accentColor)).foregroundStyle(.white)
+            }
+            .padding(.horizontal, 28).padding(.vertical, 18).background(.bar)
+        } else {
+            interactiveFooter
+        }
+    }
+
+    private var interactiveFooter: some View {
         HStack(spacing: 14) {
             Toggle("Don’t show this again on startup", isOn: Binding(
                 get: { !showOnStartup }, set: { showOnStartup = !$0 }))
@@ -159,13 +186,13 @@ private struct PageContent: View {
         VStack(alignment: .leading, spacing: 0) {
             Image(page.image)
                 .resizable()
-                .aspectRatio(contentMode: .fit)
-                .frame(maxWidth: .infinity, maxHeight: 300)
+                .aspectRatio(720.0 / 380.0, contentMode: .fit)
+                .frame(height: 300)
                 .clipShape(RoundedRectangle(cornerRadius: 12))
-                .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Color.primary.opacity(0.08)))
-                .shadow(color: .black.opacity(0.12), radius: 18, y: 8)
+                .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Color.primary.opacity(0.1)))
+                .shadow(color: .black.opacity(0.14), radius: 18, y: 8)
+                .frame(maxWidth: .infinity)
                 .padding(.top, 30)
-                .padding(.horizontal, 44)
 
             VStack(alignment: .leading, spacing: 10) {
                 Text(page.eyebrow.uppercased())

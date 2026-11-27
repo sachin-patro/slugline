@@ -1,0 +1,7 @@
+{
+  "images" : [
+    { "filename" : "OnboardingLearn-light.png", "idiom" : "universal", "scale" : "2x" },
+    { "appearances" : [ { "appearance" : "luminosity", "value" : "dark" } ], "filename" : "OnboardingLearn-dark.png", "idiom" : "universal", "scale" : "2x" }
+  ],
+  "info" : { "author" : "xcode", "version" : 1 }
+}

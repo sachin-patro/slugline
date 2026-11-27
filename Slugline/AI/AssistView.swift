@@ -4,6 +4,7 @@ import SwiftUI
 struct AssistView: View {
     @Bindable var assist: AssistController
     @FocusState private var fieldFocused: Bool
+    @Environment(\.isStaticPreview) private var isStaticPreview
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
@@ -106,17 +107,24 @@ struct AssistView: View {
             HStack(spacing: 6) {
                 Image(systemName: "questionmark.bubble")
                     .foregroundStyle(.tertiary)
-                TextField("Ask about this moment…", text: $assist.question)
-                    .textFieldStyle(.plain)
-                    .focused($fieldFocused)
-                    .onSubmit { assist.ask() }
+                if isStaticPreview {
+                    Text("Ask about this moment…").foregroundStyle(.tertiary)
+                    Spacer()
+                } else {
+                    TextField("Ask about this moment…", text: $assist.question)
+                        .textFieldStyle(.plain)
+                        .focused($fieldFocused)
+                        .onSubmit { assist.ask() }
+                }
             }
             .font(.system(size: 12))
             HStack {
                 Text("⌘1–⌘5 to choose · esc to close")
                 Spacer()
-                Button("Keep “??”") { assist.keepLiteral() }
-                    .buttonStyle(.link)
+                if !isStaticPreview {
+                    Button("Keep “??”") { assist.keepLiteral() }
+                        .buttonStyle(.link)
+                }
             }
             .font(.system(size: 10))
             .foregroundStyle(.tertiary)

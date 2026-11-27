@@ -175,8 +175,8 @@ final class AssistController {
     }
 
     #if DEBUG
-    func debugPreview(suggestions: [String], sparks: [String]) {
-        target = .replace(NSRange(location: 0, length: 3), "sad")
+    func debugPreview(word: String = "sad", suggestions: [String], sparks: [String]) {
+        target = .replace(NSRange(location: 0, length: (word as NSString).length), word)
         element = .dialogue
         speaker = "MAYA"
         engineName = "On-device"

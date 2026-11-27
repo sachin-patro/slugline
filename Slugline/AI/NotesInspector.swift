@@ -4,26 +4,33 @@ import SwiftUI
 struct NotesInspector: View {
     let editor: EditorController
     @Bindable var coach: CoachController
+    @Environment(\.isStaticPreview) private var isStaticPreview
 
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 16) {
-                header
-                switch coach.phase {
-                case .idle:
-                    intro
-                case let .reading(count):
-                    reading(count)
-                case let .failed(message):
-                    failure(message)
-                    if coach.notes != nil { notesList }
-                case .ready:
-                    notesList
-                }
-            }
-            .padding(18)
+        if isStaticPreview {
+            content
+        } else {
+            ScrollView { content }
+                .scrollContentBackground(.hidden)
         }
-        .scrollContentBackground(.hidden)
+    }
+
+    private var content: some View {
+        VStack(alignment: .leading, spacing: 16) {
+            header
+            switch coach.phase {
+            case .idle:
+                intro
+            case let .reading(count):
+                reading(count)
+            case let .failed(message):
+                failure(message)
+                if coach.notes != nil { notesList }
+            case .ready:
+                notesList
+            }
+        }
+        .padding(18)
     }
 
     private var header: some View {
@@ -130,6 +137,7 @@ struct NotesInspector: View {
                 ForEach(notes.notes) { note in
                     NoteCard(note: note) { editor.reveal(quote: note.quote) }
                 }
+                if !isStaticPreview {
                 Divider().padding(.vertical, 4)
                 focusField
                 Button {
@@ -142,6 +150,7 @@ struct NotesInspector: View {
                     Text("Read \(readAt.formatted(.relative(presentation: .named)))")
                         .font(.system(size: 10))
                         .foregroundStyle(.tertiary)
+                }
                 }
             }
         }

@@ -102,6 +102,7 @@ struct SceneCard: View {
 
     @State private var synopsis = ""
     @FocusState private var editing: Bool
+    @Environment(\.isStaticPreview) private var isStaticPreview
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
@@ -114,15 +115,22 @@ struct SceneCard: View {
                     .lineLimit(2)
                 Spacer(minLength: 0)
             }
-            TextField("What changes in this scene?", text: $synopsis, axis: .vertical)
-                .textFieldStyle(.plain)
-                .font(.system(size: 12))
-                .lineLimit(1...4)
-                .focused($editing)
-                .onSubmit { commitSynopsis(synopsis) }
-                .onChange(of: editing) { _, isEditing in
-                    if !isEditing, synopsis != (scene.synopses.first ?? "") { commitSynopsis(synopsis) }
-                }
+            if isStaticPreview {
+                Text(scene.synopses.first ?? "What changes in this scene?")
+                    .font(.system(size: 12))
+                    .foregroundStyle(scene.synopses.isEmpty ? .tertiary : .primary)
+                    .lineLimit(4)
+            } else {
+                TextField("What changes in this scene?", text: $synopsis, axis: .vertical)
+                    .textFieldStyle(.plain)
+                    .font(.system(size: 12))
+                    .lineLimit(1...4)
+                    .focused($editing)
+                    .onSubmit { commitSynopsis(synopsis) }
+                    .onChange(of: editing) { _, isEditing in
+                        if !isEditing, synopsis != (scene.synopses.first ?? "") { commitSynopsis(synopsis) }
+                    }
+            }
             if scene.synopses.isEmpty, !scene.preview.isEmpty, synopsis.isEmpty {
                 Text(scene.preview)
                     .font(.custom("CourierPrime-Italic", size: 11))
