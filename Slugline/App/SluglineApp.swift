@@ -74,6 +74,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         Typography.registerFonts()
         #if DEBUG
         SelfTest.scheduleLaunchCheckIfRequested()
+        if SelfTest.typeAndWaitRequested { SelfTest.runTypeAndWait() }
         if SelfTest.quitTestRequested {
             SelfTest.runQuitTest()
             return

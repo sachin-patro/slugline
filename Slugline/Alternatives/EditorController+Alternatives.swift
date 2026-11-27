@@ -196,6 +196,7 @@ extension EditorController {
     func setEntryUndoably(_ entry: AlternativesStore.Entry?, for id: UUID) {
         let previous = alternatives.entry(id)
         alternatives.setEntry(entry, for: id)
+        publishContent()
         undoManager?.registerUndo(withTarget: self) { target in
             MainActor.assumeIsolated {
                 target.setEntryUndoably(previous, for: id)
@@ -213,6 +214,7 @@ extension EditorController {
         }
         storage.endEditing()
         alternatives.touch()
+        publishContent()
         guard undoable else { return }
         let prior = previous
         undoManager?.registerUndo(withTarget: self) { target in

@@ -102,6 +102,16 @@ final class EditorController: NSObject, ScriptContentSource {
         tv.isAutomaticTextReplacementEnabled = false
         tv.isAutomaticSpellingCorrectionEnabled = false
         tv.isContinuousSpellCheckingEnabled = true
+        // No system text generation in a script: Apple's inline predictions and Writing Tools
+        // would write for the writer (Slugline's rule is that AI never does). They also
+        // re-analyze the whole document whenever the window activates, which stalls long scripts.
+        tv.inlinePredictionType = .no
+        tv.isAutomaticTextCompletionEnabled = false
+        tv.writingToolsBehavior = .none
+        tv.mathExpressionCompletionType = .no
+        tv.isAutomaticDataDetectionEnabled = false
+        tv.isAutomaticLinkDetectionEnabled = false
+        tv.isGrammarCheckingEnabled = false
         tv.smartInsertDeleteEnabled = false
         tv.usesFindBar = true
         tv.isIncrementalSearchingEnabled = true
@@ -137,6 +147,7 @@ final class EditorController: NSObject, ScriptContentSource {
         document.source = self
 
         alternatives.load(document.initialMetadata.alternatives, into: storage)
+        document.publish(body: document.initialBody, metadata: document.initialMetadata)
         parsed = FountainParser.parse(storage.string, cursorLine: 0)
         ScreenplayStyler.style(lines: parsed.lines.indices, in: parsed, storage: storage, metrics: metrics, overrides: [:])
         tv.setSelectedRange(NSRange(location: 0, length: 0))
@@ -146,6 +157,12 @@ final class EditorController: NSObject, ScriptContentSource {
 
     func currentContent() -> (body: String, metadata: DocumentMetadata) {
         (storage.string, DocumentMetadata(alternatives: alternatives.records(from: storage)))
+    }
+
+    /// Hand the document a copy of the current content so background saves never block.
+    func publishContent() {
+        let content = currentContent()
+        document?.publish(body: content.body, metadata: content.metadata)
     }
 
     func focusTextView() {
@@ -289,6 +306,7 @@ final class EditorController: NSObject, ScriptContentSource {
         if let id = editingAlternative, let r = alternatives.range(of: id, in: storage) {
             alternatives.syncActive(id, liveText: text(in: r))
         }
+        publishContent()
         updateCaretInfo()
         schedulePagination()
         typewriterScroll()

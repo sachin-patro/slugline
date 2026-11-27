@@ -52,16 +52,28 @@ nonisolated final class ScreenplayDocument: ReferenceFileDocument, @unchecked Se
         var metadata: DocumentMetadata
     }
 
+    /// The latest content, published by the editor after every change. Saving reads this
+    /// from whatever thread it's on — it must never wait for the main thread, which may
+    /// itself be waiting for the save (that deadlock was the beach ball on app switch).
+    private let lock = NSLock()
+    private var published: Snapshot?
+
+    func publish(body: String, metadata: DocumentMetadata) {
+        lock.withLock { published = Snapshot(body: body, metadata: metadata) }
+    }
+
     func snapshot(contentType: UTType) throws -> Snapshot {
-        let read: @Sendable () -> Snapshot = { [self] in
-            MainActor.assumeIsolated {
-                if let content = self.source?.currentContent() {
+        if Thread.isMainThread {
+            // On the main thread we can read the live editor directly (freshest possible).
+            let live: Snapshot? = MainActor.assumeIsolated {
+                self.source.map { source in
+                    let content = source.currentContent()
                     return Snapshot(body: content.body, metadata: content.metadata)
                 }
-                return Snapshot(body: self.initialBody, metadata: self.initialMetadata)
             }
+            if let live { return live }
         }
-        return Thread.isMainThread ? read() : DispatchQueue.main.sync(execute: read)
+        return lock.withLock { published } ?? Snapshot(body: initialBody, metadata: initialMetadata)
     }
 
     func fileWrapper(snapshot: Snapshot, configuration: WriteConfiguration) throws -> FileWrapper {

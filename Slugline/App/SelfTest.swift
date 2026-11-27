@@ -42,6 +42,31 @@ enum SelfTest {
         }
     }
 
+    /// `-SluglineTypeAndWait`: open a page, type a little (leaving it edited), stay running.
+    static var typeAndWaitRequested: Bool { ProcessInfo.processInfo.arguments.contains("-SluglineTypeAndWait") }
+
+    static func runTypeAndWait() {
+        if ProcessInfo.processInfo.arguments.contains("-SluglineBigDoc") {
+            // ~100 pages: the tutorial, many times over.
+            NewDocumentSeed.openNew(with: Array(repeating: NewDocumentSeed.tutorial, count: 45).joined(separator: "\n\n"))
+        }
+        Task {
+            try? await Task.sleep(for: .seconds(1.5))
+            guard let editor = findEditor() else { return }
+            let tv = editor.textView
+            tv.window?.makeFirstResponder(tv)
+            let big = ProcessInfo.processInfo.arguments.contains("-SluglineBigDoc")
+            if big {
+                tv.setSelectedRange(NSRange(location: editor.storage.length / 2, length: 0))
+                try? await Task.sleep(for: .seconds(1))
+            }
+            let script = big ? String(repeating: "The writer stares at the page and starts again. ", count: 12) : "int. kitchen - night\n\nRain hammers the window.\n\n"
+            for ch in script {
+                if ch == "\n" { tv.insertNewline(nil) } else { tv.insertText(String(ch), replacementRange: NSRange(location: NSNotFound, length: 0)) }
+            }
+        }
+    }
+
     /// `-SluglineQuitTest`: open a window, then quit normally (checks for crash-on-quit).
     static var quitTestRequested: Bool { ProcessInfo.processInfo.arguments.contains("-SluglineQuitTest") }
 
@@ -293,6 +318,13 @@ enum SelfTest {
         snapshot(tv.window, "2-alternatives", out: out)
         log.append("chips: \(tv.chipRects.map(\.1)) bounds: \(tv.bounds) origin: \(tv.textContainerOrigin) visible: \(tv.visibleRect)")
 
+        // What a background autosave would read matches the live editor.
+        if let doc = editor.document {
+            let background = await Task.detached { try? doc.snapshot(contentType: .fountain) }.value
+            check(background?.body == editor.storage.string && background?.metadata.alternatives.count == 1,
+                  "background save reads current content without blocking")
+        }
+
         // Round trip through the file format.
         let content = editor.currentContent()
         let file = MetadataCodec.join(body: content.body, metadata: content.metadata)
@@ -363,6 +395,22 @@ enum SelfTest {
             try? await Task.sleep(for: .milliseconds(600))
             snapshot(tutorialEditor.textView.window, "8-tutorial-mid", out: out)
             check(tutorialEditor.pageCount >= 2, "tutorial paginates (\(tutorialEditor.pageCount) pages)")
+        }
+
+        // Typing stays fast in a feature-length script.
+        NewDocumentSeed.openNew(with: Array(repeating: NewDocumentSeed.tutorial, count: 45).joined(separator: "\n\n"))
+        try? await Task.sleep(for: .seconds(1.5))
+        if let big = NSApp.windows.compactMap({ find(in: $0.contentView) }).first(where: { $0.editor?.storage.length ?? 0 > 50_000 })?.editor {
+            let tv = big.textView
+            tv.window?.makeFirstResponder(tv)
+            let middle = (big.storage.string as NSString).range(of: "INT. THE CARD TABLE", options: .backwards).location
+            tv.setSelectedRange(NSRange(location: middle, length: 0))
+            let text = "The writer stares at the page and starts again. "
+            let start = Date()
+            type(tv, text)
+            let perKey = Date().timeIntervalSince(start) / Double(text.count) * 1000
+            log.append(String(format: "  big script: %d chars, %d pages, %.2f ms per keystroke", big.storage.length, big.pageCount, perKey))
+            check(perKey < 12, String(format: "typing in a ~100-page script is fast (%.1f ms/key)", perKey))
         }
     }
 }

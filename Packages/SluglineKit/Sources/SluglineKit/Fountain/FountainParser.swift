@@ -225,7 +225,7 @@ public enum FountainParser {
             let prevBreak = previousIsBreak(idx)
 
             // Page break: === (three or more)
-            if t.count >= 3, t.allSatisfy({ $0 == "=" }) {
+            if t.hasPrefix("==="), t.allSatisfy({ $0 == "=" }) {
                 lines[idx].type = .pageBreak
                 continue
             }
@@ -323,8 +323,21 @@ public enum FountainParser {
 
     public static let sceneHeadingPrefixes = ["INT./EXT", "INT/EXT", "EXT./INT", "EXT/INT", "I/E", "E/I", "INT", "EXT", "EST"]
 
+    /// True if `s` has a lowercase letter before any "(" — the cheap way to rule out
+    /// all-caps elements (cues, transitions) for ordinary prose lines.
+    @inline(__always)
+    static func hasLowercaseBeforeParen(_ s: String) -> Bool {
+        for scalar in s.unicodeScalars {
+            if scalar == "(" { return false }
+            if scalar.properties.isLowercase { return true }
+        }
+        return false
+    }
+
     public static func isSceneHeading(_ trimmed: String) -> Bool {
-        let upper = trimmed.uppercased()
+        // Only the first few characters matter.
+        guard let first = trimmed.unicodeScalars.first, "IiEe".unicodeScalars.contains(first) else { return false }
+        let upper = String(trimmed.prefix(10)).uppercased()
         for prefix in sceneHeadingPrefixes where upper.hasPrefix(prefix) {
             let rest = upper.dropFirst(prefix.count)
             guard let next = rest.first else { return false }
@@ -336,12 +349,13 @@ public enum FountainParser {
     static let standaloneTransitions: Set<String> = ["FADE OUT.", "FADE TO BLACK.", "CUT TO BLACK.", "FADE OUT", "THE END."]
 
     public static func isTransition(_ trimmed: String) -> Bool {
-        guard trimmed == trimmed.uppercased(), trimmed.contains(where: \.isLetter) else { return false }
+        guard !hasLowercaseBeforeParen(trimmed), !trimmed.contains("("), trimmed.contains(where: \.isLetter) else { return false }
         return trimmed.hasSuffix("TO:") || standaloneTransitions.contains(trimmed)
     }
 
     /// An all-caps line (ignoring a trailing `(V.O.)`-style extension) that could be a cue.
     public static func isCharacterCue(_ trimmed: String) -> Bool {
+        guard !hasLowercaseBeforeParen(trimmed) || trimmed.hasPrefix("@") else { return false }
         // Nothing may follow an extension: "MAYA (30s) enters." is action.
         var body = trimmed
         if body.hasSuffix("^") { body.removeLast() }
