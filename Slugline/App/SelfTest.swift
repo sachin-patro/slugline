@@ -18,6 +18,24 @@ enum SelfTest {
     private static var keepAlive: AnyObject?
     private static var failures = 0
 
+    /// `-SluglineLaunchCheck <file>`: after a normal launch, record which windows are up.
+    static func scheduleLaunchCheckIfRequested() {
+        let args = ProcessInfo.processInfo.arguments
+        guard let i = args.firstIndex(of: "-SluglineLaunchCheck"), i + 1 < args.count else { return }
+        let file = URL(fileURLWithPath: args[i + 1])
+        Task {
+            try? await Task.sleep(for: .seconds(3))
+            let windows = NSApp.windows.filter(\.isVisible).map { w -> String in
+                let kind = w is NSOpenPanel ? "OpenPanel" : String(describing: Swift.type(of: w))
+                let editor = find(in: w.contentView)?.editor
+                let first = editor.map { String($0.storage.string.prefix(30)).replacingOccurrences(of: "\n", with: "⏎") } ?? "-"
+                return "\(kind) title=\(w.title) editor=\(editor != nil) text=\(first)"
+            }
+            try? windows.joined(separator: "\n").write(to: file, atomically: true, encoding: .utf8)
+            NSApp.terminate(nil)
+        }
+    }
+
     /// `-SluglineQuitTest`: open a window, then quit normally (checks for crash-on-quit).
     static var quitTestRequested: Bool { ProcessInfo.processInfo.arguments.contains("-SluglineQuitTest") }
 
@@ -296,7 +314,7 @@ enum SelfTest {
         // The tutorial, as a first-time writer sees it.
         NewDocumentSeed.openNew(with: NewDocumentSeed.tutorial)
         try? await Task.sleep(for: .seconds(1.2))
-        if let tutorialEditor = NSApp.windows.compactMap({ find(in: $0.contentView) }).first(where: { $0.editor !== editor })?.editor {
+        if let tutorialEditor = NSApp.windows.compactMap({ find(in: $0.contentView) }).first(where: { $0.editor?.storage.string.hasPrefix("Title: Welcome") == true })?.editor {
             tutorialEditor.textView.window?.setContentSize(NSSize(width: 1100, height: 900))
             try? await Task.sleep(for: .milliseconds(500))
             snapshot(tutorialEditor.textView.window, "7-tutorial", out: out)

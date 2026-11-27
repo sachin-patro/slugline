@@ -24,6 +24,13 @@ struct SluglineApp: App {
 enum NewDocumentSeed {
     nonisolated(unsafe) private static var pending: String?
 
+    nonisolated static func seed(_ body: String) { pending = body }
+
+    nonisolated static func takePending() -> String? {
+        defer { pending = nil }
+        return pending
+    }
+
     nonisolated static func take() -> String {
         defer { pending = nil }
         return pending ?? ""
@@ -43,9 +50,25 @@ enum NewDocumentSeed {
 }
 
 final class AppDelegate: NSObject, NSApplicationDelegate {
+    private static let launchedKey = "hasLaunchedBefore"
+    /// On first launch the tutorial opens instead of a blank page.
+    private var opensTutorial = false
+
+    func applicationWillFinishLaunching(_ notification: Notification) {
+        // Open straight to a page, not the Open panel macOS shows document apps by default.
+        UserDefaults.standard.register(defaults: ["NSShowAppCentricOpenPanelInsteadOfUntitledFile": false])
+        opensTutorial = !UserDefaults.standard.bool(forKey: Self.launchedKey)
+        #if DEBUG
+        if SelfTest.quitTestRequested || SelfTest.outDir != nil { opensTutorial = false }
+        #endif
+        // The page macOS opens at launch becomes the tutorial on first run.
+        if opensTutorial { NewDocumentSeed.seed(NewDocumentSeed.tutorial) }
+    }
+
     func applicationDidFinishLaunching(_ notification: Notification) {
         Typography.registerFonts()
         #if DEBUG
+        SelfTest.scheduleLaunchCheckIfRequested()
         if SelfTest.quitTestRequested {
             SelfTest.runQuitTest()
             return
@@ -55,11 +78,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             return
         }
         #endif
-        let key = "hasLaunchedBefore"
-        if !UserDefaults.standard.bool(forKey: key) {
-            UserDefaults.standard.set(true, forKey: key)
-            DispatchQueue.main.async {
-                NewDocumentSeed.openNew(with: NewDocumentSeed.tutorial)
+        if opensTutorial {
+            UserDefaults.standard.set(true, forKey: Self.launchedKey)
+            // If no page opened on its own (e.g. windows were restored), open the tutorial now.
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
+                if let body = NewDocumentSeed.takePending() { NewDocumentSeed.openNew(with: body) }
             }
         }
         NotificationCenter.default.addObserver(forName: .sluglinePrefsChanged, object: nil, queue: .main) { _ in
