@@ -6,3 +6,6 @@ DerivedData/
 xcuserdata/
 .swiftpm/
 Packages/SluglineKit/.build/
+
+# Personal punchlist (not shared)
+PUNCHLIST.md

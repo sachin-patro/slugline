@@ -17,6 +17,7 @@ Native macOS screenwriting app (SwiftUI + AppKit, macOS 26, Swift 6 with MainAct
 - Claude API: raw HTTP in `AI/ClaudeClient.swift` (no Swift SDK). Model `claude-opus-5-5`, streaming, `output_config.format` JSON schema, server-side fallbacks with automatic retry without them. Key in Keychain only.
 
 ## Workflow
+- `PUNCHLIST.md` (gitignored, local only) is the shared to-do list with the user. Read it at the start of a session and update it as items land.
 - Regenerate the project after adding/removing files: `xcodegen`.
 - `cd Packages/SluglineKit && swift test` for engine changes; `scripts/selftest.sh` for editor behavior (extend `App/SelfTest.swift` when adding editor features). The terminal lacks screen-recording permission; the self-test's snapshots are how to see the UI.
 - Welcome tour screenshots are real captures: after changing editor visuals, run `scripts/capture-onboarding.sh` (stages scenes in `App/OnboardingCapture.swift`, writes light/dark PNGs into `Assets.xcassets/Onboarding`).
