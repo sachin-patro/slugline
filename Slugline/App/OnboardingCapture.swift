@@ -242,7 +242,7 @@ enum OnboardingCapture {
         save(learnComposite, "OnboardingLearn", suffix: suffix, appearance: appearance, out: out)
 
         // Preview of the welcome window itself (for review, not shipped).
-        for page in [0, 1, 2] {
+        for page in WelcomeView.pages.indices {
             let view = WelcomeView(page: page)
                 .environment(\.colorScheme, appearance.name == .darkAqua ? .dark : .light)
                 .environment(\.isStaticPreview, true)
