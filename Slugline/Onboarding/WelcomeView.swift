@@ -19,7 +19,7 @@ struct WelcomeView: View {
 
     static let pages: [Page] = [
         Page(image: "OnboardingWelcome", eyebrow: "Welcome to Slugline",
-             title: "You don’t need to know the rules yet",
+             title: "A friendly and uncluttered space to write screenplays",
              body: "Screenplays have a strict look: where names go, what’s in capitals, how a scene begins. Slugline handles all of it and explains it as you go, so you can spend your time on the story.",
              tips: [
                 Tip(keys: [], text: "Your script is plain text (Fountain), so it’s yours to keep and opens in other apps."),
